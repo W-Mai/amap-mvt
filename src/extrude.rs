@@ -5,7 +5,7 @@ use std::collections::HashSet;
 
 use mirui::types::Color;
 
-use crate::geo::{Camera3D, TileCoord, Vec3, meters_to_mercator};
+use crate::geo::{meters_to_mercator, Camera3D, TileCoord, Vec3};
 use crate::mvt::{GeomType, PolygonPart, TilePoint, Value};
 use crate::style::{blend_fog, shade_color};
 use crate::tiles::WorldPolygonPart;
@@ -712,7 +712,7 @@ pub fn sort_buildings_back_to_front(buildings: &mut [ProjectedBuilding]) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::geo::{MapPreset, MapViewport, WANGJING_LAT, WANGJING_LON, lon_lat_to_tile};
+    use crate::geo::{lon_lat_to_tile, MapPreset, MapViewport, WANGJING_LAT, WANGJING_LON};
 
     fn make_square_part(x0: i32, y0: i32, size: i32) -> PolygonPart {
         PolygonPart {
@@ -730,7 +730,10 @@ mod tests {
     fn meter_to_mercator_scales_with_latitude_cosine() {
         let eq = meters_to_mercator(100.0, 0.0);
         let bj = meters_to_mercator(100.0, 40.0);
-        assert!(bj > eq, "higher latitude must have larger Mercator vertical scale");
+        assert!(
+            bj > eq,
+            "higher latitude must have larger Mercator vertical scale"
+        );
         let expected_ratio = 1.0 / 40.0_f64.to_radians().cos();
         assert!(((bj / eq) - expected_ratio).abs() < 1e-6);
     }
@@ -782,14 +785,17 @@ mod tests {
         );
         assert_eq!(bldg.roofs.len(), 1);
         // Roof must project higher (smaller screen Y) than the base of the walls.
-        let avg_roof_y: f64 =
-            bldg.roofs[0].exterior.iter().map(|p| p.1).sum::<f64>() / bldg.roofs[0].exterior.len() as f64;
+        let avg_roof_y: f64 = bldg.roofs[0].exterior.iter().map(|p| p.1).sum::<f64>()
+            / bldg.roofs[0].exterior.len() as f64;
         let max_wall_y: f64 = bldg
             .walls
             .iter()
             .flat_map(|w| w.screen_poly.iter().map(|p| p.1))
             .fold(f64::NEG_INFINITY, f64::max);
-        assert!(avg_roof_y < max_wall_y, "extruded roof must rise upward on screen");
+        assert!(
+            avg_roof_y < max_wall_y,
+            "extruded roof must rise upward on screen"
+        );
     }
 
     #[test]
@@ -817,15 +823,41 @@ mod tests {
         };
 
         let near_bldg = extrude_building_parts(
-            &cam, tile, 4096, &[south_part], 0.0, 60.0,
-            Color::rgb(123, 175, 249), Color::rgb(6, 66, 238), Color::rgb(255, 255, 255),
-            230, 230, None, vp.pitch, false, make_meta("near"),
-        ).unwrap();
+            &cam,
+            tile,
+            4096,
+            &[south_part],
+            0.0,
+            60.0,
+            Color::rgb(123, 175, 249),
+            Color::rgb(6, 66, 238),
+            Color::rgb(255, 255, 255),
+            230,
+            230,
+            None,
+            vp.pitch,
+            false,
+            make_meta("near"),
+        )
+        .unwrap();
         let far_bldg = extrude_building_parts(
-            &cam, tile, 4096, &[north_part], 0.0, 60.0,
-            Color::rgb(123, 175, 249), Color::rgb(6, 66, 238), Color::rgb(255, 255, 255),
-            230, 230, None, vp.pitch, false, make_meta("far"),
-        ).unwrap();
+            &cam,
+            tile,
+            4096,
+            &[north_part],
+            0.0,
+            60.0,
+            Color::rgb(123, 175, 249),
+            Color::rgb(6, 66, 238),
+            Color::rgb(255, 255, 255),
+            230,
+            230,
+            None,
+            vp.pitch,
+            false,
+            make_meta("far"),
+        )
+        .unwrap();
 
         let mut list = vec![near_bldg, far_bldg];
         sort_buildings_back_to_front(&mut list);
@@ -916,9 +948,15 @@ mod tests {
         ];
         let kept = deduplicate_by_gid_ownership(&mut candidates);
         assert_eq!(kept.len(), 2);
-        assert!(kept.contains(&1), "interior larger footprint must win ownership for gid 1001");
+        assert!(
+            kept.contains(&1),
+            "interior larger footprint must win ownership for gid 1001"
+        );
         assert!(kept.contains(&2));
-        assert!(!kept.contains(&0), "duplicate neighbor tile copy must be dropped");
+        assert!(
+            !kept.contains(&0),
+            "duplicate neighbor tile copy must be dropped"
+        );
 
         // Verify boundary_edges suppresses vertical side walls along clipped tile border.
         let mut vp = MapViewport::from_preset_in_crs(
@@ -961,7 +999,8 @@ mod tests {
             crate::geo::Crs::Gcj02,
             crate::geo::Crs::Gcj02,
         );
-        let crate::tiles::WorldGeometry::Polygons(wparts) = &converted.layers[0].features[0].geometry
+        let crate::tiles::WorldGeometry::Polygons(wparts) =
+            &converted.layers[0].features[0].geometry
         else {
             panic!("expected polygon");
         };

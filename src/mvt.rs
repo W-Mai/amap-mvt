@@ -5,7 +5,7 @@ use std::io::Read;
 
 use flate2::read::GzDecoder;
 
-use crate::protobuf::{ProtobufError, ProtobufReader, WireType, zigzag_decode_32};
+use crate::protobuf::{zigzag_decode_32, ProtobufError, ProtobufReader, WireType};
 
 pub const DEFAULT_EXTENT: u32 = 4096;
 
@@ -654,8 +654,8 @@ fn decode_polygons(cmds: &[u32]) -> Result<Geometry, MvtError> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use flate2::Compression;
     use flate2::write::GzEncoder;
+    use flate2::Compression;
     use std::io::Write;
 
     fn cmd(id: u32, count: u32) -> u32 {
@@ -897,7 +897,10 @@ mod tests {
                 ("b".to_string(), Value::Bool(true)),
             ]
         );
-        assert_eq!(feat.geometry, Geometry::Points(vec![TilePoint::new(100, 200)]));
+        assert_eq!(
+            feat.geometry,
+            Geometry::Points(vec![TilePoint::new(100, 200)])
+        );
 
         // Gzipped payload must decode identically.
         let mut encoder = GzEncoder::new(Vec::new(), Compression::default());

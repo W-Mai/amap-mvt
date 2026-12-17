@@ -14,6 +14,10 @@ pub enum MapTheme {
 }
 
 impl MapTheme {
+    pub fn is_dark(self) -> bool {
+        matches!(self, Self::Dark)
+    }
+
     pub fn toggle(self) -> Self {
         match self {
             Self::Light => Self::Dark,
@@ -284,64 +288,136 @@ pub fn road_style(feature: &Feature, zoom: f64, theme: MapTheme) -> Option<RoadS
 
     let (fill_color, casing_color, base_w, rank, dashed) = match class {
         "motorway" => (
-            if light { Color::rgb(245, 166, 66) } else { Color::rgb(218, 128, 52) },
-            if light { Color::rgb(206, 122, 36) } else { Color::rgb(122, 68, 26) },
+            if light {
+                Color::rgb(245, 166, 66)
+            } else {
+                Color::rgb(218, 128, 52)
+            },
+            if light {
+                Color::rgb(206, 122, 36)
+            } else {
+                Color::rgb(122, 68, 26)
+            },
             4.2,
             9,
             false,
         ),
         "trunk" => (
-            if light { Color::rgb(250, 198, 96) } else { Color::rgb(196, 146, 62) },
-            if light { Color::rgb(214, 152, 56) } else { Color::rgb(112, 82, 34) },
+            if light {
+                Color::rgb(250, 198, 96)
+            } else {
+                Color::rgb(196, 146, 62)
+            },
+            if light {
+                Color::rgb(214, 152, 56)
+            } else {
+                Color::rgb(112, 82, 34)
+            },
             3.5,
             8,
             false,
         ),
         "primary" => (
-            if light { Color::rgb(254, 226, 134) } else { Color::rgb(168, 144, 78) },
-            if light { Color::rgb(216, 184, 88) } else { Color::rgb(96, 82, 46) },
+            if light {
+                Color::rgb(254, 226, 134)
+            } else {
+                Color::rgb(168, 144, 78)
+            },
+            if light {
+                Color::rgb(216, 184, 88)
+            } else {
+                Color::rgb(96, 82, 46)
+            },
             3.0,
             7,
             false,
         ),
         "secondary" => (
-            if light { Color::rgb(255, 246, 186) } else { Color::rgb(114, 122, 142) },
-            if light { Color::rgb(214, 202, 144) } else { Color::rgb(68, 76, 94) },
+            if light {
+                Color::rgb(255, 246, 186)
+            } else {
+                Color::rgb(114, 122, 142)
+            },
+            if light {
+                Color::rgb(214, 202, 144)
+            } else {
+                Color::rgb(68, 76, 94)
+            },
             2.4,
             6,
             false,
         ),
         "tertiary" => (
-            if light { Color::rgb(255, 255, 255) } else { Color::rgb(92, 102, 124) },
-            if light { Color::rgb(212, 208, 200) } else { Color::rgb(54, 62, 80) },
+            if light {
+                Color::rgb(255, 255, 255)
+            } else {
+                Color::rgb(92, 102, 124)
+            },
+            if light {
+                Color::rgb(212, 208, 200)
+            } else {
+                Color::rgb(54, 62, 80)
+            },
             2.0,
             5,
             false,
         ),
         "minor" => (
-            if light { Color::rgb(254, 254, 254) } else { Color::rgb(74, 84, 104) },
-            if light { Color::rgb(216, 212, 206) } else { Color::rgb(46, 54, 70) },
+            if light {
+                Color::rgb(254, 254, 254)
+            } else {
+                Color::rgb(74, 84, 104)
+            },
+            if light {
+                Color::rgb(216, 212, 206)
+            } else {
+                Color::rgb(46, 54, 70)
+            },
             1.5,
             4,
             false,
         ),
         "service" => (
-            if light { Color::rgb(248, 248, 246) } else { Color::rgb(62, 70, 88) },
-            if light { Color::rgb(218, 214, 208) } else { Color::rgb(42, 48, 64) },
+            if light {
+                Color::rgb(248, 248, 246)
+            } else {
+                Color::rgb(62, 70, 88)
+            },
+            if light {
+                Color::rgb(218, 214, 208)
+            } else {
+                Color::rgb(42, 48, 64)
+            },
             1.1,
             3,
             false,
         ),
         "rail" | "transit" => (
-            if light { Color::rgb(138, 146, 158) } else { Color::rgb(112, 126, 152) },
-            if light { Color::rgb(235, 236, 240) } else { Color::rgb(32, 38, 52) },
+            if light {
+                Color::rgb(138, 146, 158)
+            } else {
+                Color::rgb(112, 126, 152)
+            },
+            if light {
+                Color::rgb(235, 236, 240)
+            } else {
+                Color::rgb(32, 38, 52)
+            },
             1.3,
             2,
             true,
         ),
         "path" | "track" => (
-            if light { Color::rgb(196, 178, 152) } else { Color::rgb(96, 92, 88) },
-            if light { Color::rgb(232, 224, 210) } else { Color::rgb(40, 44, 56) },
+            if light {
+                Color::rgb(196, 178, 152)
+            } else {
+                Color::rgb(96, 92, 88)
+            },
+            if light {
+                Color::rgb(232, 224, 210)
+            } else {
+                Color::rgb(40, 44, 56)
+            },
             0.9,
             1,
             true,
@@ -373,7 +449,11 @@ pub fn boundary_style(feature: &Feature, zoom: f64, theme: MapTheme) -> Option<(
     let admin = feature.prop_i64("admin_level").unwrap_or(6);
     let p = palette(theme);
     match admin {
-        2 => Some((p.boundary_country, (1.4 + (zoom * 0.08) as f32).min(2.6), false)),
+        2 => Some((
+            p.boundary_country,
+            (1.4 + (zoom * 0.08) as f32).min(2.6),
+            false,
+        )),
         3 | 4 if zoom >= 3.5 => Some((p.boundary_state, 1.3, true)),
         5 | 6 if zoom >= 8.5 => Some((p.boundary_admin, 1.0, true)),
         _ => None,
@@ -385,14 +465,22 @@ pub fn boundary_style(feature: &Feature, zoom: f64, theme: MapTheme) -> Option<(
 pub fn pick_feature_label(feature: &Feature, has_cjk: bool) -> Option<String> {
     if has_cjk {
         for key in ["name:zh", "name:zh-Hans", "name", "name:en", "name_en"] {
-            if let Some(s) = feature.prop_str(key).map(str::trim).filter(|s| !s.is_empty()) {
+            if let Some(s) = feature
+                .prop_str(key)
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+            {
                 return Some(s.to_string());
             }
         }
         None
     } else {
         for key in ["name:en", "name_en", "name:latin", "name"] {
-            if let Some(s) = feature.prop_str(key).map(str::trim).filter(|s| !s.is_empty()) {
+            if let Some(s) = feature
+                .prop_str(key)
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+            {
                 if s.is_ascii() {
                     return Some(s.to_string());
                 }

@@ -7,17 +7,16 @@ use mirui::surface::InputEvent;
 use mirui::types::Fixed;
 
 use amap_mvt::geo::{
-    Crs, HANGZHOU_LAT, HANGZHOU_LON, MapPreset, ProjectionMode, TileCoord, WANGJING_LAT,
-    WANGJING_LON, convert_lon_lat, gcj02_to_wgs84, haversine_distance_m, lon_lat_to_tile,
-    world_to_lon_lat,
+    convert_lon_lat, gcj02_to_wgs84, haversine_distance_m, lon_lat_to_tile, world_to_lon_lat, Crs,
+    MapPreset, ProjectionMode, TileCoord, HANGZHOU_LAT, HANGZHOU_LON, WANGJING_LAT, WANGJING_LON,
 };
-use amap_mvt::map_view::{MapRuntime, mount_map_app};
+use amap_mvt::map_view::{mount_map_app, MapRuntime};
 use amap_mvt::mvt::{Feature, GeomType, Geometry, Layer, PolygonPart, Tile, TilePoint, Value};
-use amap_mvt::provider::{BasemapProvider, decode_png_rgba};
+use amap_mvt::provider::{decode_png_rgba, BasemapProvider};
 use amap_mvt::style::MapTheme;
 use amap_mvt::tiles::{
-    AmapConfig, ConvertedTile, TileSource, WorldGeometry, amap_key_from_env, build_http_agent,
-    fetch_openfreemap_tilejson, fetch_tile_from_source_sync, fetch_tile_sync,
+    amap_key_from_env, build_http_agent, fetch_openfreemap_tilejson, fetch_tile_from_source_sync,
+    fetch_tile_sync, AmapConfig, ConvertedTile, TileSource, WorldGeometry,
 };
 
 fn sample_rgba(
@@ -49,7 +48,10 @@ fn real_amap_hangzhou_tile_decodes_and_renders_non_empty_pixels() {
         Err(err) => panic!("AMap tile fetch failed for {coord:?}: {err}"),
     };
 
-    assert!(!tile.layers.is_empty(), "decoded tile must have at least one layer");
+    assert!(
+        !tile.layers.is_empty(),
+        "decoded tile must have at least one layer"
+    );
     let mut points = 0usize;
     let mut lines = 0usize;
     let mut polygons = 0usize;
@@ -278,7 +280,11 @@ fn polygon_with_hole_hover_gid_highlight_and_interactions_render_accurately() {
     );
 
     // Wheel zoom around (300, 300) keeps geo point fixed and increases zoom.
-    let (lon_before, lat_before) = state.lock().unwrap().viewport.screen_to_lon_lat(300.0, 300.0);
+    let (lon_before, lat_before) = state
+        .lock()
+        .unwrap()
+        .viewport
+        .screen_to_lon_lat(300.0, 300.0);
     app.send_input(InputEvent::Wheel {
         dx: Fixed::ZERO,
         dy: Fixed::from_int(50),
@@ -330,29 +336,31 @@ fn toolbar_buttons_zoom_reset_and_toggle_grid_without_panning() {
     let _hud = mount_map_app(&mut app, Arc::clone(&state));
     app.step();
 
-    let tap_widget = |app: &mut App<mirui::surface::framebuf::FramebufSurface<mirui::app::HeadlessFlush>>, id: &str| {
-        let entity = app.world.find_by_id(id).expect("button entity");
-        let rect = app
-            .world
-            .get::<mirui::ui::ComputedRect>(entity)
-            .expect("button computed rect")
-            .0;
-        let cx = rect.x + rect.w / 2;
-        let cy = rect.y + rect.h / 2;
-        app.send_input(InputEvent::PointerDown {
-            kind: mirui::input::event::input::PointerKind::Mouse,
-            id: 0,
-            x: cx,
-            y: cy,
-        });
-        app.send_input(InputEvent::PointerUp {
-            kind: mirui::input::event::input::PointerKind::Mouse,
-            id: 0,
-            x: cx,
-            y: cy,
-        });
-        app.step();
-    };
+    let tap_widget =
+        |app: &mut App<mirui::surface::framebuf::FramebufSurface<mirui::app::HeadlessFlush>>,
+         id: &str| {
+            let entity = app.world.find_by_id(id).expect("button entity");
+            let rect = app
+                .world
+                .get::<mirui::ui::ComputedRect>(entity)
+                .expect("button computed rect")
+                .0;
+            let cx = rect.x + rect.w / 2;
+            let cy = rect.y + rect.h / 2;
+            app.send_input(InputEvent::PointerDown {
+                kind: mirui::input::event::input::PointerKind::Mouse,
+                id: 0,
+                x: cx,
+                y: cy,
+            });
+            app.send_input(InputEvent::PointerUp {
+                kind: mirui::input::event::input::PointerKind::Mouse,
+                id: 0,
+                x: cx,
+                y: cy,
+            });
+            app.step();
+        };
 
     // Click `+` button -> zoom increases from 10.5 to 11.0.
     tap_widget(&mut app, "btn_zoom_in");
@@ -391,14 +399,13 @@ fn toolbar_buttons_zoom_reset_and_toggle_grid_without_panning() {
     assert!(!state.lock().unwrap().show_grid);
 }
 
-
 #[test]
 fn live_openfreemap_tilejson_and_wangjing_basemap_and_amap_3d_polyhedron_render_smoke() {
     let agent = build_http_agent();
 
     // 1. Live OpenFreeMap TileJSON discovery + Beijing Wangjing z=14/13492/6203 decode.
-    let template = fetch_openfreemap_tilejson(&agent)
-        .expect("OpenFreeMap TileJSON discovery should succeed");
+    let template =
+        fetch_openfreemap_tilejson(&agent).expect("OpenFreeMap TileJSON discovery should succeed");
     assert!(
         template.contains("{z}") && template.contains("{x}") && template.contains("{y}"),
         "TileJSON template must contain z/x/y placeholders, got {template}"
@@ -458,8 +465,14 @@ fn live_openfreemap_tilejson_and_wangjing_basemap_and_amap_3d_polyhedron_render_
             .iter()
             .filter(|f| f.gid().is_some())
             .count();
-        assert!(with_h > 0, "AMap 3D Polyhedron must have `h` meter height properties");
-        assert!(with_gid > 0, "AMap 3D Polyhedron must have `gid` properties");
+        assert!(
+            with_h > 0,
+            "AMap 3D Polyhedron must have `h` meter height properties"
+        );
+        assert!(
+            with_gid > 0,
+            "AMap 3D Polyhedron must have `gid` properties"
+        );
         println!(
             "AMap 3D Polyhedron z=15/26985/12406 decoded: {} layers ({:?}), {} total features (`default`: {} features, {} with h, {} with gid)",
             tile.layers.len(),
@@ -553,19 +566,15 @@ fn live_openfreemap_tilejson_and_wangjing_basemap_and_amap_3d_polyhedron_render_
     let builds_before_hover = state.lock().unwrap().scene_build_count;
     let sample_pt = {
         let guard = state.lock().unwrap();
-        guard
-            .projected_buildings
-            .iter()
-            .rev()
-            .find_map(|b| {
-                if has_amap_overlay && !b.meta.is_amap_overlay {
-                    return None;
-                }
-                let roof = b.roofs.first()?;
-                let cx = roof.exterior.iter().map(|p| p.0).sum::<f64>() / roof.exterior.len() as f64;
-                let cy = roof.exterior.iter().map(|p| p.1).sum::<f64>() / roof.exterior.len() as f64;
-                (cx > 520.0 && cx < 780.0 && cy > 240.0 && cy < 580.0).then_some((cx, cy))
-            })
+        guard.projected_buildings.iter().rev().find_map(|b| {
+            if has_amap_overlay && !b.meta.is_amap_overlay {
+                return None;
+            }
+            let roof = b.roofs.first()?;
+            let cx = roof.exterior.iter().map(|p| p.0).sum::<f64>() / roof.exterior.len() as f64;
+            let cy = roof.exterior.iter().map(|p| p.1).sum::<f64>() / roof.exterior.len() as f64;
+            (cx > 520.0 && cx < 780.0 && cy > 240.0 && cy < 580.0).then_some((cx, cy))
+        })
     };
     if let Some((px, py)) = sample_pt {
         app.send_input(InputEvent::PointerMove {
@@ -655,8 +664,14 @@ fn headless_globe_3d_renders_rich_sphere_atmosphere_and_curved_tiles() {
         landmass_pixels
     );
 
-    assert!(space_pixels > 5000, "Globe3D must show space backdrop around sphere");
-    assert!(ocean_blue_pixels > 10000, "Globe3D must render shaded ocean sphere & atmosphere");
+    assert!(
+        space_pixels > 5000,
+        "Globe3D must show space backdrop around sphere"
+    );
+    assert!(
+        ocean_blue_pixels > 10000,
+        "Globe3D must render shaded ocean sphere & atmosphere"
+    );
     assert!(
         distinct_colors.len() >= 15,
         "Globe3D should render rich multi-tone pixels, got {}",
@@ -704,24 +719,25 @@ fn keyboard_shortcuts_and_shift_orbit_and_preset_buttons_work() {
     let _hud = mount_map_app(&mut app, Arc::clone(&state));
     app.step();
 
-    let send_key = |app: &mut App<mirui::surface::framebuf::FramebufSurface<mirui::app::HeadlessFlush>>,
-                    physical: PhysicalKey,
-                    pressed: bool,
-                    shift: bool| {
-        app.send_input(InputEvent::Key {
-            code: 0,
-            physical: Some(physical),
-            pressed,
-            modifiers: Some(KeyModifiers {
-                shift,
-                control: false,
-                alt: false,
-                meta: false,
-            }),
-            repeat: Some(false),
-        });
-        app.step();
-    };
+    let send_key =
+        |app: &mut App<mirui::surface::framebuf::FramebufSurface<mirui::app::HeadlessFlush>>,
+         physical: PhysicalKey,
+         pressed: bool,
+         shift: bool| {
+            app.send_input(InputEvent::Key {
+                code: 0,
+                physical: Some(physical),
+                pressed,
+                modifiers: Some(KeyModifiers {
+                    shift,
+                    control: false,
+                    alt: false,
+                    meta: false,
+                }),
+                repeat: Some(false),
+            });
+            app.step();
+        };
 
     // Q/E bearing, R/F pitch
     let b0 = state.lock().unwrap().viewport.bearing;
@@ -745,14 +761,23 @@ fn keyboard_shortcuts_and_shift_orbit_and_preset_buttons_work() {
     send_key(&mut app, PhysicalKey::KeyB, true, false);
     assert!(!state.lock().unwrap().show_buildings);
 
-    assert_eq!(state.lock().unwrap().viewport.projection, ProjectionMode::Perspective3D);
+    assert_eq!(
+        state.lock().unwrap().viewport.projection,
+        ProjectionMode::Perspective3D
+    );
     send_key(&mut app, PhysicalKey::KeyG, true, false);
-    assert_eq!(state.lock().unwrap().viewport.projection, ProjectionMode::Globe3D);
+    assert_eq!(
+        state.lock().unwrap().viewport.projection,
+        ProjectionMode::Globe3D
+    );
 
     // Keys 1-4 switch presets cleanly; key 0 resets North & pitch
     send_key(&mut app, PhysicalKey::Digit3, true, false);
     assert_eq!(state.lock().unwrap().active_preset, MapPreset::Lujiazui3D);
-    assert_eq!(state.lock().unwrap().viewport.projection, ProjectionMode::Perspective3D);
+    assert_eq!(
+        state.lock().unwrap().viewport.projection,
+        ProjectionMode::Perspective3D
+    );
     send_key(&mut app, PhysicalKey::Digit0, true, false);
     assert!((state.lock().unwrap().viewport.bearing).abs() < 1e-6);
     assert!((state.lock().unwrap().viewport.pitch).abs() < 1e-6);
@@ -781,7 +806,10 @@ fn keyboard_shortcuts_and_shift_orbit_and_preset_buttons_work() {
     send_key(&mut app, PhysicalKey::ShiftLeft, false, false);
     {
         let guard = state.lock().unwrap();
-        assert!(guard.viewport.bearing > 5.0, "Shift+drag must rotate bearing");
+        assert!(
+            guard.viewport.bearing > 5.0,
+            "Shift+drag must rotate bearing"
+        );
         assert!(guard.viewport.pitch > 5.0, "Shift+drag must increase pitch");
     }
 }
@@ -925,7 +953,10 @@ fn live_wangjing_gcj02_to_wgs84_alignment_residual_under_15m_and_cross_tile_dedu
 
     // Verify cross-tile `gid` deduplication across Wangjing center tile and adjacent West/South tiles.
     let mut neighbor_tiles = vec![(amap_coord, Arc::new(amap_tile))];
-    for nb in [TileCoord::new(15, 26984, 12406), TileCoord::new(15, 26985, 12407)] {
+    for nb in [
+        TileCoord::new(15, 26984, 12406),
+        TileCoord::new(15, 26985, 12407),
+    ] {
         if let Ok(Some(t)) = fetch_tile_sync(&agent, &amap_cfg, nb) {
             neighbor_tiles.push((nb, Arc::new(t)));
         }
@@ -1006,7 +1037,9 @@ fn synthetic_png_raster_tile_tilted_3d_ground_render_smoke() {
         let coords = guard.visible_basemap_tiles.clone();
         assert!(!coords.is_empty());
         for coord in coords {
-            guard.raster_tiles.insert_loaded(coord, Arc::clone(&decoded));
+            guard
+                .raster_tiles
+                .insert_loaded(coord, Arc::clone(&decoded));
         }
         guard.refresh_visible();
     }
@@ -1125,7 +1158,10 @@ fn scene_cache_reuses_on_hover_and_invalidates_on_camera_or_tile_change() {
     // 1. Initial render compiles the scene once; batched road paths must collapse 20 primary roads to <= 2 stroke ops!
     let (builds_1, hits_1, sample_pt, ground_stroke_ops) = {
         let guard = state.lock().unwrap();
-        let scene = guard.compiled_scene.as_ref().expect("compiled scene cached");
+        let scene = guard
+            .compiled_scene
+            .as_ref()
+            .expect("compiled scene cached");
         let stroke_ops = scene
             .ground_ops
             .iter()
@@ -1142,9 +1178,17 @@ fn scene_cache_reuses_on_hover_and_invalidates_on_camera_or_tile_change() {
                 (cx > 10.0 && cx < 630.0 && cy > 240.0 && cy < 470.0).then_some((cx, cy))
             })
             .expect("at least one projected building inside viewport");
-        (guard.scene_build_count, guard.scene_cache_hits, pt, stroke_ops)
+        (
+            guard.scene_build_count,
+            guard.scene_cache_hits,
+            pt,
+            stroke_ops,
+        )
     };
-    assert_eq!(builds_1, 1, "initial frame should compile scene exactly once");
+    assert_eq!(
+        builds_1, 1,
+        "initial frame should compile scene exactly once"
+    );
     assert!(
         ground_stroke_ops <= 2,
         "20 primary roads must batch into at most 2 StrokePath ops (casing + fill), got {ground_stroke_ops}"
@@ -1160,7 +1204,10 @@ fn scene_cache_reuses_on_hover_and_invalidates_on_camera_or_tile_change() {
     app.step();
     {
         let guard = state.lock().unwrap();
-        assert!(guard.hovered.is_some(), "hover must pick synthetic building");
+        assert!(
+            guard.hovered.is_some(),
+            "hover must pick synthetic building"
+        );
         assert_eq!(
             guard.scene_build_count, 1,
             "hover highlight must NOT rebuild cached scene"
@@ -1189,9 +1236,10 @@ fn scene_cache_reuses_on_hover_and_invalidates_on_camera_or_tile_change() {
     // 4. Tile revision bump invalidates scene key and rebuilds once.
     {
         let mut guard = state.lock().unwrap();
-        guard
-            .basemap_tiles
-            .insert_loaded(TileCoord::new(14, tile_coord.x + 1, tile_coord.y), Arc::new(Tile::default()));
+        guard.basemap_tiles.insert_loaded(
+            TileCoord::new(14, tile_coord.x + 1, tile_coord.y),
+            Arc::new(Tile::default()),
+        );
         guard.dirty = true;
     }
     app.step();

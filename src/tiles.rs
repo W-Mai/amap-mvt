@@ -14,9 +14,9 @@ use std::sync::{Arc, Condvar, Mutex, RwLock};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant, SystemTime};
 
-use crate::geo::{Crs, TileCoord, convert_world, lon_lat_to_world};
-use crate::mvt::{Geometry, Layer, PolygonPart, Tile, TilePoint, decode_tile};
-use crate::provider::{BasemapProvider, DecodedRasterImage, decode_png_rgba};
+use crate::geo::{convert_world, lon_lat_to_world, Crs, TileCoord};
+use crate::mvt::{decode_tile, Geometry, Layer, PolygonPart, Tile, TilePoint};
+use crate::provider::{decode_png_rgba, BasemapProvider, DecodedRasterImage};
 use crate::style::pick_feature_label;
 
 pub const DEFAULT_AMAP_ID: &str = "0eaa4f40-b0be-11ec-a2c0-8dc57681093d";
@@ -184,13 +184,19 @@ impl DiskTileCache {
     }
 
     /// Read cached UTF-8 text if present and (optionally) fresher than `max_age`.
-    pub fn read_string_with_ttl(&self, rel_path: &Path, max_age: Option<Duration>) -> Option<String> {
+    pub fn read_string_with_ttl(
+        &self,
+        rel_path: &Path,
+        max_age: Option<Duration>,
+    ) -> Option<String> {
         let root = self.root.as_ref()?;
         let full = root.join(rel_path);
         if let Some(ttl) = max_age {
             let meta = fs::metadata(&full).ok()?;
             let modified = meta.modified().ok()?;
-            let age = SystemTime::now().duration_since(modified).unwrap_or(Duration::ZERO);
+            let age = SystemTime::now()
+                .duration_since(modified)
+                .unwrap_or(Duration::ZERO);
             if age > ttl {
                 self.misses.fetch_add(1, Ordering::Relaxed);
                 return None;
@@ -667,11 +673,10 @@ impl MapSourcesConfig {
                         return tpl;
                     }
                     let agent = build_http_agent_with_timeout(Duration::from_secs(4));
-                    fetch_openfreemap_tilejson_cached(&agent, &disk_cache)
-                        .unwrap_or_else(|_| {
-                            read_cached_openfreemap_template(&disk_cache, None)
-                                .unwrap_or_else(|| OPENFREEMAP_FALLBACK_TEMPLATE.to_string())
-                        })
+                    fetch_openfreemap_tilejson_cached(&agent, &disk_cache).unwrap_or_else(|_| {
+                        read_cached_openfreemap_template(&disk_cache, None)
+                            .unwrap_or_else(|| OPENFREEMAP_FALLBACK_TEMPLATE.to_string())
+                    })
                 },
             );
             (provider, false)
@@ -1237,39 +1242,32 @@ impl TileManager {
             let disk_cache = Arc::clone(&disk_cache);
             let handle = thread::Builder::new()
                 .name(format!("{name_prefix}-worker-{idx}"))
-                .spawn(move || {
-                    loop {
-                        let coord = {
-                            let mut guard = queue.pending.lock().unwrap_or_else(|e| e.into_inner());
-                            while guard.is_empty() && !queue.shutdown.load(Ordering::Acquire) {
-                                guard = queue.cv.wait(guard).unwrap_or_else(|e| e.into_inner());
-                            }
-                            if queue.shutdown.load(Ordering::Acquire) {
-                                return;
-                            }
-                            guard.pop_front()
-                        };
-                        let Some(coord) = coord else {
-                            continue;
-                        };
-                        let result =
-                            match fetch_tile_from_source_cached(&agent, &source, &disk_cache, coord)
-                            {
-                                Ok(Some(tile)) => {
-                                    let converted = ConvertedTile::from_tile(
-                                        coord,
-                                        &tile,
-                                        source_crs,
-                                        target_crs,
-                                    );
-                                    Ok(Some((Arc::new(tile), Arc::new(converted))))
-                                }
-                                Ok(None) => Ok(None),
-                                Err(err) => Err(err),
-                            };
-                        if tx.send(CompletedTile { coord, result }).is_err() {
+                .spawn(move || loop {
+                    let coord = {
+                        let mut guard = queue.pending.lock().unwrap_or_else(|e| e.into_inner());
+                        while guard.is_empty() && !queue.shutdown.load(Ordering::Acquire) {
+                            guard = queue.cv.wait(guard).unwrap_or_else(|e| e.into_inner());
+                        }
+                        if queue.shutdown.load(Ordering::Acquire) {
                             return;
                         }
+                        guard.pop_front()
+                    };
+                    let Some(coord) = coord else {
+                        continue;
+                    };
+                    let result =
+                        match fetch_tile_from_source_cached(&agent, &source, &disk_cache, coord) {
+                            Ok(Some(tile)) => {
+                                let converted =
+                                    ConvertedTile::from_tile(coord, &tile, source_crs, target_crs);
+                                Ok(Some((Arc::new(tile), Arc::new(converted))))
+                            }
+                            Ok(None) => Ok(None),
+                            Err(err) => Err(err),
+                        };
+                    if tx.send(CompletedTile { coord, result }).is_err() {
+                        return;
                     }
                 })
                 .expect("spawn MVT background tile worker");
@@ -1306,11 +1304,7 @@ impl TileManager {
 
     /// Create a live vector basemap tile manager from a [`BasemapProvider`].
     pub fn from_vector_provider(provider: &BasemapProvider) -> Self {
-        Self::from_vector_provider_with_cache(
-            provider,
-            false,
-            Arc::new(DiskTileCache::from_env()),
-        )
+        Self::from_vector_provider_with_cache(provider, false, Arc::new(DiskTileCache::from_env()))
     }
 
     /// Create a live vector basemap tile manager with shared disk cache and optional async TileJSON discovery.
@@ -1348,7 +1342,12 @@ impl TileManager {
     }
 
     pub fn offline_with_crs(max_zoom: u8, source_crs: Crs, target_crs: Crs) -> Self {
-        Self::offline_with_capacity(max_zoom, source_crs, target_crs, DEFAULT_VECTOR_LRU_CAPACITY)
+        Self::offline_with_capacity(
+            max_zoom,
+            source_crs,
+            target_crs,
+            DEFAULT_VECTOR_LRU_CAPACITY,
+        )
     }
 
     pub fn offline_with_capacity(
@@ -1474,7 +1473,8 @@ impl TileManager {
                 slot.touch(self.next_tick());
             } else {
                 let tick = self.next_tick();
-                self.cache.insert(coord, LruSlot::new(TileEntry::Loading, tick));
+                self.cache
+                    .insert(coord, LruSlot::new(TileEntry::Loading, tick));
                 to_enqueue.push(coord);
             }
         }
@@ -1749,29 +1749,26 @@ impl RasterTileManager {
             let namespace = namespace.clone();
             let handle = thread::Builder::new()
                 .name(format!("raster-png-worker-{idx}"))
-                .spawn(move || {
-                    loop {
-                        let coord = {
-                            let mut guard = queue.pending.lock().unwrap_or_else(|e| e.into_inner());
-                            while guard.is_empty() && !queue.shutdown.load(Ordering::Acquire) {
-                                guard = queue.cv.wait(guard).unwrap_or_else(|e| e.into_inner());
-                            }
-                            if queue.shutdown.load(Ordering::Acquire) {
-                                return;
-                            }
-                            guard.pop_front()
-                        };
-                        let Some(coord) = coord else {
-                            continue;
-                        };
-                        let url = provider.tile_url(coord).unwrap_or_default();
-                        let rel = DiskTileCache::png_rel_path(&namespace, coord);
-                        let result =
-                            fetch_png_url_cached(&agent, &url, &disk_cache, Some(&rel))
-                                .map(|opt| opt.map(Arc::new));
-                        if tx.send(CompletedRasterTile { coord, result }).is_err() {
+                .spawn(move || loop {
+                    let coord = {
+                        let mut guard = queue.pending.lock().unwrap_or_else(|e| e.into_inner());
+                        while guard.is_empty() && !queue.shutdown.load(Ordering::Acquire) {
+                            guard = queue.cv.wait(guard).unwrap_or_else(|e| e.into_inner());
+                        }
+                        if queue.shutdown.load(Ordering::Acquire) {
                             return;
                         }
+                        guard.pop_front()
+                    };
+                    let Some(coord) = coord else {
+                        continue;
+                    };
+                    let url = provider.tile_url(coord).unwrap_or_default();
+                    let rel = DiskTileCache::png_rel_path(&namespace, coord);
+                    let result = fetch_png_url_cached(&agent, &url, &disk_cache, Some(&rel))
+                        .map(|opt| opt.map(Arc::new));
+                    if tx.send(CompletedRasterTile { coord, result }).is_err() {
+                        return;
                     }
                 })
                 .expect("spawn PNG raster background worker");
@@ -1832,7 +1829,8 @@ impl RasterTileManager {
                 .cache
                 .iter()
                 .filter_map(|(&coord, slot)| {
-                    matches!(slot.entry, RasterTileEntry::Loaded(_)).then_some((slot.stamp(), coord))
+                    matches!(slot.entry, RasterTileEntry::Loaded(_))
+                        .then_some((slot.stamp(), coord))
                 })
                 .collect();
             victims.sort_unstable_by_key(|&(stamp, _)| stamp);
@@ -2048,51 +2046,49 @@ impl StaticMapManager {
         let agent = build_http_agent();
         let worker = thread::Builder::new()
             .name("amap-staticmap-worker".to_string())
-            .spawn(move || {
-                loop {
-                    let req = {
-                        let mut guard = q_worker.latest.lock().unwrap_or_else(|e| e.into_inner());
-                        while guard.is_none() && !q_worker.shutdown.load(Ordering::Acquire) {
-                            guard = q_worker.cv.wait(guard).unwrap_or_else(|e| e.into_inner());
-                        }
-                        if q_worker.shutdown.load(Ordering::Acquire) {
-                            return;
-                        }
-                        guard.take()
-                    };
-                    let Some(req) = req else {
-                        continue;
-                    };
-                    let url = provider
-                        .staticmap_url(
-                            req.center_lon,
-                            req.center_lat,
-                            req.zoom_static,
-                            req.req_w,
-                            req.req_h,
-                        )
-                        .unwrap_or_default();
-                    let cache_key = format!(
-                        "{}:{:.5},{:.5}:z{}:{}x{}",
-                        provider.cache_namespace(),
+            .spawn(move || loop {
+                let req = {
+                    let mut guard = q_worker.latest.lock().unwrap_or_else(|e| e.into_inner());
+                    while guard.is_none() && !q_worker.shutdown.load(Ordering::Acquire) {
+                        guard = q_worker.cv.wait(guard).unwrap_or_else(|e| e.into_inner());
+                    }
+                    if q_worker.shutdown.load(Ordering::Acquire) {
+                        return;
+                    }
+                    guard.take()
+                };
+                let Some(req) = req else {
+                    continue;
+                };
+                let url = provider
+                    .staticmap_url(
                         req.center_lon,
                         req.center_lat,
                         req.zoom_static,
                         req.req_w,
-                        req.req_h
-                    );
-                    let rel = DiskTileCache::staticmap_rel_path(&cache_key);
-                    let result = fetch_png_url_cached(&agent, &url, &disk_cache, Some(&rel))
-                        .map(|opt| opt.map(Arc::new));
-                    if tx
-                        .send(CompletedStaticMap {
-                            world_bounds: req.world_bounds,
-                            result,
-                        })
-                        .is_err()
-                    {
-                        return;
-                    }
+                        req.req_h,
+                    )
+                    .unwrap_or_default();
+                let cache_key = format!(
+                    "{}:{:.5},{:.5}:z{}:{}x{}",
+                    provider.cache_namespace(),
+                    req.center_lon,
+                    req.center_lat,
+                    req.zoom_static,
+                    req.req_w,
+                    req.req_h
+                );
+                let rel = DiskTileCache::staticmap_rel_path(&cache_key);
+                let result = fetch_png_url_cached(&agent, &url, &disk_cache, Some(&rel))
+                    .map(|opt| opt.map(Arc::new));
+                if tx
+                    .send(CompletedStaticMap {
+                        world_bounds: req.world_bounds,
+                        result,
+                    })
+                    .is_err()
+                {
+                    return;
                 }
             })
             .expect("spawn AMap StaticMap background worker");

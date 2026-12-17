@@ -30,8 +30,14 @@ pub enum ProtobufError {
     InvalidWireType(u8),
     InvalidFieldNumber,
     InvalidUtf8,
-    TruncatedLengthDelimited { expected: usize, available: usize },
-    UnexpectedWireType { expected: WireType, actual: WireType },
+    TruncatedLengthDelimited {
+        expected: usize,
+        available: usize,
+    },
+    UnexpectedWireType {
+        expected: WireType,
+        actual: WireType,
+    },
 }
 
 impl fmt::Display for ProtobufError {
@@ -387,7 +393,9 @@ mod tests {
                 2 => f = reader.read_float().unwrap(),
                 3 => d = reader.read_double().unwrap(),
                 4 => b = reader.read_bool().unwrap(),
-                5 => reader.read_packed_or_single_uint32(wire, &mut nums).unwrap(),
+                5 => reader
+                    .read_packed_or_single_uint32(wire, &mut nums)
+                    .unwrap(),
                 6 => sint = reader.read_sint64().unwrap(),
                 _ => {
                     reader.skip_field(wire).unwrap();

@@ -3,13 +3,13 @@
 
 use std::io::Cursor;
 use std::path::Path;
-use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Arc;
 
 use crate::geo::{Crs, TileCoord};
 use crate::tiles::{
-    OPENFREEMAP_FALLBACK_TEMPLATE, OPENFREEMAP_MAX_ZOOM, build_http_agent_with_timeout,
-    fetch_openfreemap_tilejson,
+    build_http_agent_with_timeout, fetch_openfreemap_tilejson, OPENFREEMAP_FALLBACK_TEMPLATE,
+    OPENFREEMAP_MAX_ZOOM,
 };
 
 pub const AMAP_STATICMAP_ENDPOINT: &str = "https://restapi.amap.com/v3/staticmap";
@@ -109,8 +109,8 @@ pub fn decode_png_rgba(bytes: &[u8]) -> Result<DecodedRasterImage, String> {
         .map_err(|e| format!("PNG frame decode failed: {e}"))?;
     let frame = &raw[..info.buffer_size()];
 
-    let width = u16::try_from(info.width)
-        .map_err(|_| format!("PNG width {} exceeds u16", info.width))?;
+    let width =
+        u16::try_from(info.width).map_err(|_| format!("PNG width {} exceeds u16", info.width))?;
     let height = u16::try_from(info.height)
         .map_err(|_| format!("PNG height {} exceeds u16", info.height))?;
     let pixel_count = usize::from(width) * usize::from(height);
@@ -176,11 +176,7 @@ pub fn parse_dotenv(content: &str) -> Vec<(String, String)> {
             continue;
         };
         let key = raw_key.trim();
-        if key.is_empty()
-            || !key
-                .chars()
-                .all(|c| c.is_ascii_alphanumeric() || c == '_')
-        {
+        if key.is_empty() || !key.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
             continue;
         }
 
@@ -284,10 +280,7 @@ pub fn format_tile_url_template(
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum BasemapProvider {
     /// Default global OpenFreeMap Planet MVT vector basemap (`Crs::Wgs84`).
-    OpenFreeMap {
-        template: String,
-        max_zoom: u8,
-    },
+    OpenFreeMap { template: String, max_zoom: u8 },
     /// Custom authorized MVT `.pbf` URL template decoded via our hand-crafted MVT v2.1 decoder.
     AMapVectorMvt {
         url_template: String,
@@ -566,7 +559,11 @@ impl BasemapProvider {
             Some(ov) if ov != scene => format!("Overlay: {}{arrow}{}", ov.label(), scene.label()),
             Some(_) | None => format!("Native {}", scene.label()),
         };
-        format!("Basemap: {} ({}) | {align_part}", self.short_label(), scene.label())
+        format!(
+            "Basemap: {} ({}) | {align_part}",
+            self.short_label(),
+            scene.label()
+        )
     }
 }
 
@@ -596,13 +593,22 @@ INVALID KEY=skip
 "#;
         let parsed = parse_dotenv(sample);
         let map: HashMap<String, String> = parsed.into_iter().collect();
-        assert_eq!(map.get("AMAP_BASEMAP_MODE").map(String::as_str), Some("png"));
-        assert_eq!(map.get("AMAP_KEY").map(String::as_str), Some("my-secret-key"));
+        assert_eq!(
+            map.get("AMAP_BASEMAP_MODE").map(String::as_str),
+            Some("png")
+        );
+        assert_eq!(
+            map.get("AMAP_KEY").map(String::as_str),
+            Some("my-secret-key")
+        );
         assert_eq!(
             map.get("AMAP_BASEMAP_URL").map(String::as_str),
             Some("https://tiles.example.com/{z}/{x}/{y}.png?key={key}&scale={scale}")
         );
-        assert_eq!(map.get("AMAP_BASEMAP_CRS").map(String::as_str), Some("gcj02"));
+        assert_eq!(
+            map.get("AMAP_BASEMAP_CRS").map(String::as_str),
+            Some("gcj02")
+        );
         assert_eq!(map.get("EMPTY_LINE_FOLLOWS").map(String::as_str), Some(""));
         assert!(!map.contains_key("INVALID KEY"));
     }
@@ -616,7 +622,9 @@ INVALID KEY=skip
         assert_eq!(p_default.scene_crs(), Crs::Wgs84);
         assert_eq!(p_default.short_label(), "OpenFreeMap");
         assert_eq!(
-            p_default.tile_url(TileCoord::new(14, 13492, 6203)).as_deref(),
+            p_default
+                .tile_url(TileCoord::new(14, 13492, 6203))
+                .as_deref(),
             Some("https://tiles.openfreemap.org/planet/test/14/13492/6203.pbf")
         );
         assert_eq!(
@@ -711,7 +719,12 @@ INVALID KEY=skip
         assert_eq!(decoded.height, 4);
         assert_eq!(decoded.rgba.len(), 4 * 4 * 4);
         assert_eq!(&decoded.rgba[0..4], &[0, 0, 200, 255]);
-        let tex = decoded.as_mirui_texture().expect("mirui Texture should build");
-        assert!(!tex.transient, "cached raster texture should opt into GPU upload caching");
+        let tex = decoded
+            .as_mirui_texture()
+            .expect("mirui Texture should build");
+        assert!(
+            !tex.transient,
+            "cached raster texture should opt into GPU upload caching"
+        );
     }
 }

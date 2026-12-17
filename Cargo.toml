@@ -5,8 +5,8 @@ edition = "2021"
 description = "Hand-crafted Mapbox Vector Tile (MVT v2.1) renderer powered by mirui and AMap GeoHUB"
 
 [dependencies]
-mirui = { version = "0.61.2", features = ["wgpu"] }
-mirx = "0.61.2"
+mirui = { version = "0.62.0", features = ["wgpu"] }
+mirx = "0.62.0"
 textflow = { package = "textflow-rs", version = "0.3.4" }
 fontdue = "0.9"
 ureq = "3"

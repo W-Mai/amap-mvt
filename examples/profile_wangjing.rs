@@ -3,7 +3,7 @@ use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
-use mirui::app::App;
+use mirui::app::{App, AppConfig};
 use mirui::input::event::input::PointerKind;
 use mirui::prelude::draw::DrawCommand;
 use mirui::render::canvas::{Canvas, Paint};
@@ -13,8 +13,8 @@ use mirui::render::path::Path;
 use mirui::render::raster::{FillRule, LineCap, LineJoin};
 use mirui::render::renderer::{DrawRequest, RenderError, RenderRoute, Renderer};
 use mirui::render::texture::Texture;
-use mirui::render::{PosedGlyphs, PreparedDraw, SwRenderer};
 use mirui::render::wgpu::WgpuRendererFactory;
+use mirui::render::{PosedGlyphs, PreparedDraw, SwRenderer};
 use mirui::surface::framebuf::FramebufSurface;
 use mirui::surface::wgpu_surface::{PresentMode, WgpuConfig, WgpuSurface};
 use mirui::surface::{FramebufferAccess, InputEvent, Surface};
@@ -22,10 +22,11 @@ use mirui::types::{Color, Fixed, PhysicalRect, Point, Rect, Viewport};
 
 use amap_mvt::font::CjkFontAtlas;
 use amap_mvt::geo::MapPreset;
-use amap_mvt::map_view::{MapRuntime, mount_map_app};
+use amap_mvt::map_view::{mount_map_app, MapRuntime};
 use amap_mvt::tiles::{
-    AmapConfig, DiskTileCache, OPENFREEMAP_FALLBACK_TEMPLATE, TileSource, amap_key_from_env,
-    build_http_agent, fetch_openfreemap_tilejson_cached, fetch_tile_from_source_cached,
+    amap_key_from_env, build_http_agent, fetch_openfreemap_tilejson_cached,
+    fetch_tile_from_source_cached, AmapConfig, DiskTileCache, TileSource,
+    OPENFREEMAP_FALLBACK_TEMPLATE,
 };
 
 #[derive(Default, Debug, Clone)]
@@ -70,9 +71,7 @@ impl DrawCounts {
                 self.stroke_path += 1;
                 self.stroke_path_cmds += path.commands().len();
             }
-            DrawCommand::GlyphRun { .. } | DrawCommand::PosedGlyphRun { .. } => {
-                self.glyph_run += 1
-            }
+            DrawCommand::GlyphRun { .. } | DrawCommand::PosedGlyphRun { .. } => self.glyph_run += 1,
             DrawCommand::Blit { .. } => self.blit += 1,
             _ => self.other += 1,
         }
@@ -299,8 +298,7 @@ fn main() {
                 continue;
             }
             unique_wj.push(c);
-            if let Ok(Some(tile)) =
-                fetch_tile_from_source_cached(&agent, amap_src, &disk_cache, c)
+            if let Ok(Some(tile)) = fetch_tile_from_source_cached(&agent, amap_src, &disk_cache, c)
             {
                 let arc = Arc::new(tile);
                 let mut g = state.lock().unwrap();
@@ -349,7 +347,10 @@ fn main() {
             counts: Rc::clone(&counts),
             skip_raster: true,
         };
-        let mut app = App::with_factory(fb, factory);
+        let mut app = App::builder(fb)
+            .with_config(AppConfig::desktop())
+            .with_factory(factory)
+            .build();
         let _hud = mount_map_app(&mut app, Arc::clone(&state));
 
         let t_cold_cpu = Instant::now();
@@ -412,27 +413,57 @@ fn main() {
         let pan_cpu_avg_ms = t_pan_cpu.elapsed().as_secs_f64() * 1000.0 / 5.0;
 
         // Capture compiled_scene breakdown BEFORE resetting preset
-        let (g_fill, g_fill_cmds, g_stroke, g_stroke_cmds, b_quad, b_fill, b_fill_cmds, b_stroke, b_stroke_cmds) = {
+        let (
+            g_fill,
+            g_fill_cmds,
+            g_stroke,
+            g_stroke_cmds,
+            b_quad,
+            b_fill,
+            b_fill_cmds,
+            b_stroke,
+            b_stroke_cmds,
+        ) = {
             let g = state.lock().unwrap();
             g.compiled_scene
                 .as_ref()
                 .map(|s| {
                     use amap_mvt::scene::CachedDrawOp;
-                    let mut gf = 0; let mut gfc = 0;
-                    let mut gs = 0; let mut gsc = 0;
+                    let mut gf = 0;
+                    let mut gfc = 0;
+                    let mut gs = 0;
+                    let mut gsc = 0;
                     for o in &s.ground_ops {
                         match o {
-                            CachedDrawOp::FillPath { path, .. } => { gf += 1; gfc += path.commands().len(); }
-                            CachedDrawOp::StrokePath { path, .. } => { gs += 1; gsc += path.commands().len(); }
+                            CachedDrawOp::FillPath { path, .. } => {
+                                gf += 1;
+                                gfc += path.commands().len();
+                            }
+                            CachedDrawOp::StrokePath { path, .. } => {
+                                gs += 1;
+                                gsc += path.commands().len();
+                            }
                             _ => {}
                         }
                     }
-                    let mut bq = 0; let mut bf = 0; let mut bfc = 0; let mut bs = 0; let mut bsc = 0;
+                    let mut bq = 0;
+                    let mut bf = 0;
+                    let mut bfc = 0;
+                    let mut bs = 0;
+                    let mut bsc = 0;
                     for o in &s.building_ops {
                         match o {
-                            CachedDrawOp::FillQuad { .. } => { bq += 1; }
-                            CachedDrawOp::FillPath { path, .. } => { bf += 1; bfc += path.commands().len(); }
-                            CachedDrawOp::StrokePath { path, .. } => { bs += 1; bsc += path.commands().len(); }
+                            CachedDrawOp::FillQuad { .. } => {
+                                bq += 1;
+                            }
+                            CachedDrawOp::FillPath { path, .. } => {
+                                bf += 1;
+                                bfc += path.commands().len();
+                            }
+                            CachedDrawOp::StrokePath { path, .. } => {
+                                bs += 1;
+                                bsc += path.commands().len();
+                            }
                             _ => {}
                         }
                     }
@@ -452,10 +483,19 @@ fn main() {
                 g.rendered_buildings, g.scene_build_count, g.scene_cache_hits
             );
         }
-        println!("Cold frame CPU: {cold_cpu_ms:.2} ms | draws={} ({cold_counts:?})", cold_counts.total());
-        println!("Idle frame CPU: {idle_cpu_ms:.2} ms | draws={}", idle_counts.total());
+        println!(
+            "Cold frame CPU: {cold_cpu_ms:.2} ms | draws={} ({cold_counts:?})",
+            cold_counts.total()
+        );
+        println!(
+            "Idle frame CPU: {idle_cpu_ms:.2} ms | draws={}",
+            idle_counts.total()
+        );
         println!("Hover pick_at(building, hit={}): {pick_bldg_ms:.3} ms | pick_at(sky): {pick_miss_ms:.3} ms", hit_bldg.is_some());
-        println!("Hover move frame CPU: {hover_cpu_ms:.2} ms | draws={}", hover_counts.total());
+        println!(
+            "Hover move frame CPU: {hover_cpu_ms:.2} ms | draws={}",
+            hover_counts.total()
+        );
         println!("Pan frame CPU avg (5 frames): {pan_cpu_avg_ms:.2} ms");
     }
 
@@ -507,10 +547,19 @@ fn main() {
         let pan_avg_ms = t_pan.elapsed().as_secs_f64() * 1000.0 / f64::from(pan_frames);
 
         println!("--- Full mirui Headless SW Frame (CPU + SW Scanline Raster) ---");
-        println!("Cold frame:  {cold_ms:.2} ms ({:.1} FPS)", 1000.0 / cold_ms.max(0.01));
+        println!(
+            "Cold frame:  {cold_ms:.2} ms ({:.1} FPS)",
+            1000.0 / cold_ms.max(0.01)
+        );
         println!("Idle frame:  {idle_ms:.2} ms");
-        println!("Hover frame: {hover_ms:.2} ms ({:.1} FPS)", 1000.0 / hover_ms.max(0.01));
-        println!("Pan avg ({pan_frames}f): {pan_avg_ms:.2} ms ({:.1} FPS)", 1000.0 / pan_avg_ms.max(0.01));
+        println!(
+            "Hover frame: {hover_ms:.2} ms ({:.1} FPS)",
+            1000.0 / hover_ms.max(0.01)
+        );
+        println!(
+            "Pan avg ({pan_frames}f): {pan_avg_ms:.2} ms ({:.1} FPS)",
+            1000.0 / pan_avg_ms.max(0.01)
+        );
     }
 
     // 3. Real WGPU Metal GPU frame timing benchmark (cold, idle, hover, pan/orbit)
@@ -521,14 +570,13 @@ fn main() {
             samples: 1,
             ..WgpuConfig::default()
         };
-        let backend = WgpuSurface::with_config(
-            "amap-mvt WGPU Benchmark",
-            width,
-            height,
-            wgpu_config,
-        )
-        .expect("init WgpuSurface");
-        let mut app = App::with_factory(backend, WgpuRendererFactory::new());
+        let backend =
+            WgpuSurface::with_config("amap-mvt WGPU Benchmark", width, height, wgpu_config)
+                .expect("init WgpuSurface");
+        let mut app = App::builder(backend)
+            .with_config(AppConfig::desktop())
+            .with_factory(WgpuRendererFactory::new())
+            .build();
         let _hud = mount_map_app(&mut app, Arc::clone(&state));
 
         // Warm up 2 ticks so Metal shader pipelines compile once and window maps cleanly.
@@ -613,9 +661,18 @@ fn main() {
         let pan_wgpu_ms = t_pan.elapsed().as_secs_f64() * 1000.0 / f64::from(pan_frames + 1);
 
         println!("--- Real WGPU Metal Frame (CPU + Lyon + Metal GPU) ---");
-        println!("Cold frame (ok={cold_ok}):  {cold_wgpu_ms:.2} ms ({:.1} FPS)", 1000.0 / cold_wgpu_ms.max(0.01));
+        println!(
+            "Cold frame (ok={cold_ok}):  {cold_wgpu_ms:.2} ms ({:.1} FPS)",
+            1000.0 / cold_wgpu_ms.max(0.01)
+        );
         println!("Idle frame (render_dirty): {idle_wgpu_ms:.2} ms");
-        println!("Hover avg ({hover_ok}/{hover_iters} ok): {hover_wgpu_ms:.2} ms ({:.1} FPS)", 1000.0 / hover_wgpu_ms.max(0.01));
-        println!("Pan/Orbit avg ({pan_ok}/{pan_frames} ok): {pan_wgpu_ms:.2} ms ({:.1} FPS)", 1000.0 / pan_wgpu_ms.max(0.01));
+        println!(
+            "Hover avg ({hover_ok}/{hover_iters} ok): {hover_wgpu_ms:.2} ms ({:.1} FPS)",
+            1000.0 / hover_wgpu_ms.max(0.01)
+        );
+        println!(
+            "Pan/Orbit avg ({pan_ok}/{pan_frames} ok): {pan_wgpu_ms:.2} ms ({:.1} FPS)",
+            1000.0 / pan_wgpu_ms.max(0.01)
+        );
     }
 }

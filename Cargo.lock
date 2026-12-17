@@ -1143,9 +1143,9 @@ dependencies = [
 
 [[package]]
 name = "miril"
-version = "0.61.2"
+version = "0.62.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9d829b89dff43c64e4b2ee2fe9895df2616b64014f4a42817576c483902953df"
+checksum = "18239bac4ea341074a758c2feeeb7d0df5788a735ad4a7e524edd2610da06964"
 dependencies = [
  "mirui-schema",
  "proc-macro2",
@@ -1156,9 +1156,9 @@ dependencies = [
 
 [[package]]
 name = "mirui"
-version = "0.61.2"
+version = "0.62.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c2fcdadd26177cc09a709290315e2ffec2675c66834e64d947111424fb3a5fdc"
+checksum = "f983f2e3983e237fb95fa26aeaab731966678bd4ed825d6f72093c11795be137"
 dependencies = [
  "block2 0.6.2",
  "bytemuck",
@@ -1195,9 +1195,9 @@ dependencies = [
 
 [[package]]
 name = "mirui-macros"
-version = "0.61.2"
+version = "0.62.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1e98e77d4b7c961bc434265bf01f2a11787c7a7d815607d2db036c64e188e123"
+checksum = "f744980bf73642e54a36e8bec10978560ccc71bbfda3e2df79105f1713c45efc"
 dependencies = [
  "miril",
  "mirui-schema",
@@ -1209,15 +1209,15 @@ dependencies = [
 
 [[package]]
 name = "mirui-schema"
-version = "0.61.2"
+version = "0.62.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e7b4f6392dde5d4f7c613ecd57458373b9a3baa1807dacc34f9f0c6f5b5a9c0d"
+checksum = "6ce9bc6b7584149babe7f6fe4f5ed324f47e56cd41de7b5a2fe973250232d45a"
 
 [[package]]
 name = "mirx"
-version = "0.61.2"
+version = "0.62.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "593e9b70dd89b3bde2cc69d956a3b8b5e584f0801afe317e5dfe9b239eb83187"
+checksum = "16ccf5c5cfbe9c49ebc2dc9c520152b5d0ce48b49e36978eb714e369ac867a4d"
 dependencies = [
  "ttf-parser",
  "wide",

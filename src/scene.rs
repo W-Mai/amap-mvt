@@ -15,24 +15,24 @@ use mirui::render::font::Font;
 use textflow::shaping::PositionedGlyph;
 
 use crate::extrude::{
-    AmapBuildingOwnership, BuildingMeta, ProjectedBuilding, deduplicate_by_gid_ownership,
-    extrude_world_building_parts, sort_buildings_back_to_front,
+    deduplicate_by_gid_ownership, extrude_world_building_parts, sort_buildings_back_to_front,
+    AmapBuildingOwnership, BuildingMeta, ProjectedBuilding,
 };
 use crate::font::shape_map_label;
 use crate::geo::{
-    Camera3D, GlobeCamera, MapViewport, ProjectionMode, TileCoord, Vec3, lon_lat_to_unit_sphere,
-    world_to_lon_lat,
+    lon_lat_to_unit_sphere, world_to_lon_lat, Camera3D, GlobeCamera, MapViewport, ProjectionMode,
+    TileCoord, Vec3,
 };
 use crate::hit_test::{BuildingHitIndex, HitFeature};
 use crate::map_view::ActiveOverlay;
 use crate::mvt::{Feature, TilePoint};
 use crate::provider::{BasemapProvider, DecodedRasterImage};
 use crate::style::{
+    aeroway_color, amap_polyhedron_height, basemap_building_heights, boundary_style,
+    landcover_color, landuse_color, palette, pick_feature_label, road_style, MapTheme, RoadStyle,
     AMAP_2D_BLUE, AMAP_2D_FILL_ALPHA, AMAP_2D_HIGHLIGHT_RED, AMAP_2D_POINT_BORDER,
     AMAP_POLY_HI_SIDE_COLOR, AMAP_POLY_HI_TOP_COLOR, AMAP_POLY_SIDE_ALPHA, AMAP_POLY_SIDE_COLOR,
-    AMAP_POLY_TOP_ALPHA, AMAP_POLY_TOP_COLOR, MapTheme, RoadStyle, aeroway_color,
-    amap_polyhedron_height, basemap_building_heights, boundary_style, landcover_color,
-    landuse_color, palette, pick_feature_label, road_style,
+    AMAP_POLY_TOP_ALPHA, AMAP_POLY_TOP_COLOR,
 };
 use crate::tiles::{
     ResolvedRasterTile, ResolvedTile, StaticMapFrame, WorldGeometry, WorldPolygonPart,
@@ -471,14 +471,7 @@ struct StrokeBucketKey {
 
 impl StrokeBucketKey {
     #[inline]
-    fn new(
-        color: Color,
-        width: f32,
-        opa: u8,
-        cap: LineCap,
-        join: LineJoin,
-        dashed: bool,
-    ) -> Self {
+    fn new(color: Color, width: f32, opa: u8, cap: LineCap, join: LineJoin, dashed: bool) -> Self {
         let width_tenths = (width.max(0.5) * 10.0).round().clamp(5.0, 2000.0) as u16;
         let cap_id = match cap {
             LineCap::Butt => 0,
@@ -725,8 +718,7 @@ fn append_world_ground_polyline_3d(
         if (bx - ax).abs() + (by - ay).abs() < 2.5 {
             continue;
         }
-        let contiguous =
-            last_end.is_some_and(|(lx, ly)| (lx - ax).abs() + (ly - ay).abs() < 2.8);
+        let contiguous = last_end.is_some_and(|(lx, ly)| (lx - ax).abs() + (ly - ay).abs() < 2.8);
         if !contiguous {
             path.move_to(Point::new(clamp_screen_coord(ax), clamp_screen_coord(ay)));
         }
@@ -773,8 +765,7 @@ fn world_bbox_possibly_visible_3d(cam: &Camera3D, wb: Option<crate::tiles::World
     }
     if !any_behind {
         let pad = 56.0;
-        if bmax_x < -pad || bmin_x > cam.width + pad || bmax_y < -pad || bmin_y > cam.height + pad
-        {
+        if bmax_x < -pad || bmin_x > cam.width + pad || bmax_y < -pad || bmin_y > cam.height + pad {
             return false;
         }
     }
@@ -858,15 +849,8 @@ fn push_raster_quad_3d(
         cam.project_local(corners_3d[2]),
         cam.project_local(corners_3d[3]),
     ) {
-        if push_projected_blit_if_valid(
-            ops,
-            [p0, p1, p2, p3],
-            rx,
-            ry,
-            cam.width,
-            cam.height,
-            image,
-        ) {
+        if push_projected_blit_if_valid(ops, [p0, p1, p2, p3], rx, ry, cam.width, cam.height, image)
+        {
             return;
         }
     }
@@ -1265,7 +1249,9 @@ fn emit_buildings_painter_batched(
                 indices: Vec::with_capacity(32),
             });
         }
-        layers[target_layer].bboxes.push((min_x, min_y, max_x, max_y));
+        layers[target_layer]
+            .bboxes
+            .push((min_x, min_y, max_x, max_y));
         layers[target_layer].indices.push(bidx);
     }
 
@@ -2046,7 +2032,8 @@ pub fn compile_perspective_3d_scene(
                 cam.world_to_local(x0, y1, 0.0),
             ];
             for i in 0..4 {
-                if let Some((sa, sb)) = cam.project_segment_local(corners[i], corners[(i + 1) % 4]) {
+                if let Some((sa, sb)) = cam.project_segment_local(corners[i], corners[(i + 1) % 4])
+                {
                     grid_path.move_to(Point::new(
                         clamp_screen_coord(rx + sa.0),
                         clamp_screen_coord(ry + sa.1),
@@ -2362,8 +2349,10 @@ pub fn compile_globe_3d_scene(
                                 let (wx1, wy1) = rt.coord.tile_point_to_world(layer.extent, seg[1]);
                                 let (lon0, lat0) = world_to_lon_lat(wx0, wy0);
                                 let (lon1, lat1) = world_to_lon_lat(wx1, wy1);
-                                let v0 = globe.world_sphere_to_view(lon_lat_to_unit_sphere(lon0, lat0));
-                                let v1 = globe.world_sphere_to_view(lon_lat_to_unit_sphere(lon1, lat1));
+                                let v0 =
+                                    globe.world_sphere_to_view(lon_lat_to_unit_sphere(lon0, lat0));
+                                let v1 =
+                                    globe.world_sphere_to_view(lon_lat_to_unit_sphere(lon1, lat1));
                                 append_globe_seg(path, &globe, v0, v1, rx, ry);
                             }
                         }
@@ -2393,8 +2382,10 @@ pub fn compile_globe_3d_scene(
                                 let (wx1, wy1) = rt.coord.tile_point_to_world(layer.extent, seg[1]);
                                 let (lon0, lat0) = world_to_lon_lat(wx0, wy0);
                                 let (lon1, lat1) = world_to_lon_lat(wx1, wy1);
-                                let v0 = globe.world_sphere_to_view(lon_lat_to_unit_sphere(lon0, lat0));
-                                let v1 = globe.world_sphere_to_view(lon_lat_to_unit_sphere(lon1, lat1));
+                                let v0 =
+                                    globe.world_sphere_to_view(lon_lat_to_unit_sphere(lon0, lat0));
+                                let v1 =
+                                    globe.world_sphere_to_view(lon_lat_to_unit_sphere(lon1, lat1));
                                 append_globe_seg(path, &globe, v0, v1, rx, ry);
                             }
                         }

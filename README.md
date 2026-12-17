@@ -1,6 +1,6 @@
 # amap-mvt
 
-A hand-crafted **Mapbox Vector Tile (MVT v2.1)** decoder and full multi-layer **3D vector & raster map renderer** in Rust, powered by the published crates.io release of **`mirui 0.61.2`** (`wgpu` backend), **OpenFreeMap Planet** global basemap tiles (default, works out of the box with no API key), a **pluggable AMap HTTP basemap provider layer** (`mvt` / `png` / `staticmap`), accurate **Mars coordinate (`GCJ-02 ↔ WGS-84`)** alignment, multi-level disk + in-memory + scene display-list caching, and optional **AMap GeoHUB** 2D/3D vector overlays.
+A hand-crafted **Mapbox Vector Tile (MVT v2.1)** decoder and full multi-layer **3D vector & raster map renderer** in Rust, powered by the published crates.io release of **`mirui 0.62.0`** (`wgpu` backend), **OpenFreeMap Planet** global basemap tiles (default, works out of the box with no API key), a **pluggable AMap HTTP basemap provider layer** (`mvt` / `png` / `staticmap`), accurate **Mars coordinate (`GCJ-02 ↔ WGS-84`)** alignment, multi-level disk + in-memory + scene display-list caching, and optional **AMap GeoHUB** 2D/3D vector overlays.
 
 ## Highlights
 
@@ -32,9 +32,11 @@ A hand-crafted **Mapbox Vector Tile (MVT v2.1)** decoder and full multi-layer **
 | [`src/style.rs`](src/style.rs) | Light & Dark cartographic palettes, OpenMapTiles layer & road hierarchy styling, AMap 3D Polyhedron & 2D styling, and CJK/ASCII label selection. |
 | [`src/extrude.rs`](src/extrude.rs) | Meter-to-Mercator 3D building extrusion with world-bbox frustum quick-reject, sub-pixel & sliver-wall culling, boundary-edge seam wall suppression, cross-tile `gid` ownership deduplication, directional shading, and painter's depth sorting. |
 | [`src/scene.rs`](src/scene.rs) | `CompiledScene` display-list cache, `SceneCacheKey`, style-bucketed `PolyBatcher` / `LineBatcher`, layered topological painter's building batching, interactive drag LOD, and zero-rebuild hover highlight overlay. |
-| [`src/font.rs`](src/font.rs) | Safe macOS CJK TTF/TTC system font loader and dynamic 8-bit coverage atlas `FontProvider` for `mirui 0.61.2`. |
+| [`src/font.rs`](src/font.rs) | Safe macOS CJK TTF/TTC system font loader and dynamic 8-bit coverage atlas `FontProvider` for `mirui 0.62.0`. |
 | [`src/hit_test.rs`](src/hit_test.rs) | O(1) `16×12` spatial-grid `BuildingHitIndex` for 3D front-to-back building picking, plus CRS-aligned ray–ground-plane polygon/line/point hit-testing. |
-| [`src/map_view.rs`](src/map_view.rs) & [`src/main.rs`](src/main.rs) | Custom `mirui 0.61.2` `#[view]` renderer (`WgpuSurface` + `WgpuRendererFactory`), vsync & 60 Hz frame pacing, interactive plugin, reactive HUD, and compact toolbar. |
+| [`src/map_view.rs`](src/map_view.rs) | Core `MapRuntime` state, tile/overlay coordination, camera actions, and `MapStateResource`. |
+| [`src/ui/`](src/ui/mod.rs) | Idiomatic `mirui 0.62.0` declarative UI: [`model.rs`](src/ui/model.rs) (`#[model]` reactive `MapUiModel`), [`palette.rs`](src/ui/palette.rs) (Light & Dark `Theme`/`ColorToken` palettes + `StyleSheetPlugin` classes), [`canvas.rs`](src/ui/canvas.rs) (`#[component]`/`#[view]` `MapCanvas` & `MapHighlightCanvas` via `map_canvas::bind`), [`interface.rs`](src/ui/interface.rs) (100% declarative `#[compose]`/`ui!`, `#[event]` actions, built-in `ICON_*` icons), and [`mod.rs`](src/ui/mod.rs) (`#[system]` tile polling & app mounting). |
+| [`src/main.rs`](src/main.rs) | Minimal desktop entry using `App::builder(surface).with_config(AppConfig::desktop()).with_factory(WgpuRendererFactory::new()).with_fonts(...)`, `StdInstantClockPlugin`, `FrameRateCapPlugin::new(60)`, and `update_tick()`/`tick()`. |
 
 ## Disk Cache & Performance Notes
 
@@ -152,6 +154,11 @@ cargo run --release --example profile_wangjing
 
 # Lint all targets cleanly
 cargo clippy --all-targets -- -D warnings
+
+# Format Rust code and mirui `ui! { ... }` blocks (requires `mircc 0.62.0+`)
+cargo fmt
+mircc fmt src/
+mircc fmt --check src/
 
 # Build debug / release binary
 cargo build

@@ -189,8 +189,7 @@ pub fn haversine_distance_m(lon1: f64, lat1: f64, lon2: f64, lat2: f64) -> f64 {
     let d_lon = (lon2 - lon1).to_radians();
     let lat1_r = lat1.to_radians();
     let lat2_r = lat2.to_radians();
-    let a = (d_lat * 0.5).sin().powi(2)
-        + lat1_r.cos() * lat2_r.cos() * (d_lon * 0.5).sin().powi(2);
+    let a = (d_lat * 0.5).sin().powi(2) + lat1_r.cos() * lat2_r.cos() * (d_lon * 0.5).sin().powi(2);
     2.0 * EARTH_RADIUS_M * a.sqrt().min(1.0).asin()
 }
 
@@ -890,7 +889,8 @@ impl GlobeCamera {
         let base_r = width.min(height) * 0.37;
         let scale = 2.0_f64.powf((vp.zoom - GLOBE_ZOOM).clamp(-1.5, 5.0));
         let radius_px = (base_r * scale).clamp(60.0, width.max(height) * 14.0);
-        let cam_dist = (3.4 / 2.0_f64.powf((vp.zoom - GLOBE_ZOOM).max(0.0) * 0.22)).clamp(1.35, 4.5);
+        let cam_dist =
+            (3.4 / 2.0_f64.powf((vp.zoom - GLOBE_ZOOM).max(0.0) * 0.22)).clamp(1.35, 4.5);
         let horizon_z = 1.0 / cam_dist;
         let focal_px = radius_px * (cam_dist * cam_dist - 1.0).sqrt();
 
@@ -991,11 +991,7 @@ impl GlobeCamera {
             return None;
         }
         let t = (da / denom).clamp(0.0, 1.0);
-        let mid = Vec3::new(
-            a.x + (b.x - a.x) * t,
-            a.y + (b.y - a.y) * t,
-            self.horizon_z,
-        );
+        let mid = Vec3::new(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, self.horizon_z);
         // Project onto the horizon circle (x^2 + y^2 = 1 - horizon_z^2)
         let r_horiz = (1.0 - self.horizon_z * self.horizon_z).max(0.0).sqrt();
         let xy_len = (mid.x * mid.x + mid.y * mid.y).sqrt();
@@ -1039,7 +1035,11 @@ impl GlobeCamera {
                     let my = prev.y + (curr.y - prev.y) * t;
                     let xy_len = (mx * mx + my * my).sqrt();
                     let clamped = if xy_len > 1e-9 {
-                        Vec3::new(mx * (r_horiz / xy_len), my * (r_horiz / xy_len), self.horizon_z)
+                        Vec3::new(
+                            mx * (r_horiz / xy_len),
+                            my * (r_horiz / xy_len),
+                            self.horizon_z,
+                        )
                     } else {
                         Vec3::new(mx, my, self.horizon_z)
                     };
@@ -1149,12 +1149,7 @@ impl MapViewport {
     }
 
     /// Construct a viewport initialized to one of the four built-in presets converted to `scene_crs`.
-    pub fn from_preset_in_crs(
-        preset: MapPreset,
-        scene_crs: Crs,
-        width: f64,
-        height: f64,
-    ) -> Self {
+    pub fn from_preset_in_crs(preset: MapPreset, scene_crs: Crs, width: f64, height: f64) -> Self {
         let mut vp = Self::new(width, height);
         vp.apply_preset_in_crs(preset, scene_crs);
         vp
@@ -1288,8 +1283,7 @@ impl MapViewport {
                 }
                 let cam = self.camera_3d();
                 let (wx, wy) = lon_lat_to_world(lon, lat);
-                cam.project_world(wx, wy, 0.0)
-                    .unwrap_or((-1e6, -1e6))
+                cam.project_world(wx, wy, 0.0).unwrap_or((-1e6, -1e6))
             }
             ProjectionMode::Globe3D => self
                 .globe_camera()
@@ -1349,12 +1343,7 @@ impl MapViewport {
 
     /// Project a tile-local point `(pt.x, pt.y)` in `[0..extent]` to viewport screen pixels.
     #[inline]
-    pub fn tile_point_to_screen(
-        &self,
-        tile: TileCoord,
-        extent: u32,
-        pt: TilePoint,
-    ) -> (f64, f64) {
+    pub fn tile_point_to_screen(&self, tile: TileCoord, extent: u32, pt: TilePoint) -> (f64, f64) {
         if self.projection == ProjectionMode::Perspective3D
             && self.pitch.abs() < 1e-6
             && self.bearing.abs() < 1e-6
@@ -1601,9 +1590,10 @@ impl MapViewport {
                     return;
                 }
                 let cam = self.camera_3d();
-                if let (Some((w0x, w0y)), Some((w1x, w1y))) =
-                    (cam.screen_to_world(from_x, from_y), cam.screen_to_world(to_x, to_y))
-                {
+                if let (Some((w0x, w0y)), Some((w1x, w1y))) = (
+                    cam.screen_to_world(from_x, from_y),
+                    cam.screen_to_world(to_x, to_y),
+                ) {
                     let dwx = (w0x - w1x).clamp(-0.25, 0.25);
                     let dwy = (w0y - w1y).clamp(-0.25, 0.25);
                     let (cx, cy) = lon_lat_to_world(self.center_lon, self.center_lat);
@@ -1818,10 +1808,10 @@ mod tests {
         let seg = cam
             .project_segment_local(behind, in_front)
             .expect("segment straddling near plane should survive clipping");
-        assert!(seg.0.0.is_finite() && seg.0.1.is_finite());
-        assert!(seg.1.0.is_finite() && seg.1.1.is_finite());
+        assert!(seg.0 .0.is_finite() && seg.0 .1.is_finite());
+        assert!(seg.1 .0.is_finite() && seg.1 .1.is_finite());
         // The clipped near endpoint should lie toward the bottom half of the screen (not inverted above horizon).
-        assert!(seg.0.1 > cam.horizon_y.unwrap_or(0.0));
+        assert!(seg.0 .1 > cam.horizon_y.unwrap_or(0.0));
 
         // Polygon straddling behind the camera must clip to a valid finite polygon without NaN/Inf.
         let huge_quad = [
@@ -1926,8 +1916,14 @@ mod tests {
 
         // Verify Wangjing GCJ-02 vs WGS-84 shift is ~543 m ENE (GCJ-02 is east & north of WGS-84).
         let (wj_wgs_lon, wj_wgs_lat) = gcj02_to_wgs84(WANGJING_LON, WANGJING_LAT);
-        assert!(WANGJING_LON > wj_wgs_lon, "GCJ-02 lon should be east of WGS-84 in Beijing");
-        assert!(WANGJING_LAT > wj_wgs_lat, "GCJ-02 lat should be north of WGS-84 in Beijing");
+        assert!(
+            WANGJING_LON > wj_wgs_lon,
+            "GCJ-02 lon should be east of WGS-84 in Beijing"
+        );
+        assert!(
+            WANGJING_LAT > wj_wgs_lat,
+            "GCJ-02 lat should be north of WGS-84 in Beijing"
+        );
         let dist_m = haversine_distance_m(wj_wgs_lon, wj_wgs_lat, WANGJING_LON, WANGJING_LAT);
         assert!(
             (500.0..=590.0).contains(&dist_m),

@@ -4,7 +4,7 @@
 use std::sync::Arc;
 
 use crate::extrude::ProjectedBuilding;
-use crate::geo::{MapViewport, ProjectionMode, TileCoord, lon_lat_to_world};
+use crate::geo::{lon_lat_to_world, MapViewport, ProjectionMode, TileCoord};
 use crate::mvt::{Feature, GeomType, Geometry, PolygonPart, Tile, TilePoint, Value};
 use crate::tiles::{ResolvedTile, WorldGeometry, WorldPolygonPart};
 
@@ -54,8 +54,7 @@ pub fn point_in_ring(px: f64, py: f64, ring: &[(f64, f64)]) -> bool {
     for i in 0..n {
         let (xi, yi) = ring[i];
         let (xj, yj) = ring[j];
-        let crosses = ((yi > py) != (yj > py))
-            && (px < (xj - xi) * (py - yi) / (yj - yi) + xi);
+        let crosses = ((yi > py) != (yj > py)) && (px < (xj - xi) * (py - yi) / (yj - yi) + xi);
         if crosses {
             inside = !inside;
         }
@@ -77,8 +76,7 @@ pub fn tile_point_in_ring(px: f64, py: f64, ring: &[TilePoint]) -> bool {
         let yi = f64::from(ring[i].y);
         let xj = f64::from(ring[j].x);
         let yj = f64::from(ring[j].y);
-        let crosses = ((yi > py) != (yj > py))
-            && (px < (xj - xi) * (py - yi) / (yj - yi) + xi);
+        let crosses = ((yi > py) != (yj > py)) && (px < (xj - xi) * (py - yi) / (yj - yi) + xi);
         if crosses {
             inside = !inside;
         }
@@ -209,10 +207,18 @@ impl BuildingHitIndex {
             if max_x < 0.0 || min_x > w || max_y < 0.0 || min_y > h {
                 continue;
             }
-            let c0 = ((min_x / w) * cols as f64).floor().clamp(0.0, (cols - 1) as f64) as usize;
-            let c1 = ((max_x / w) * cols as f64).floor().clamp(0.0, (cols - 1) as f64) as usize;
-            let r0 = ((min_y / h) * rows as f64).floor().clamp(0.0, (rows - 1) as f64) as usize;
-            let r1 = ((max_y / h) * rows as f64).floor().clamp(0.0, (rows - 1) as f64) as usize;
+            let c0 = ((min_x / w) * cols as f64)
+                .floor()
+                .clamp(0.0, (cols - 1) as f64) as usize;
+            let c1 = ((max_x / w) * cols as f64)
+                .floor()
+                .clamp(0.0, (cols - 1) as f64) as usize;
+            let r0 = ((min_y / h) * rows as f64)
+                .floor()
+                .clamp(0.0, (rows - 1) as f64) as usize;
+            let r1 = ((max_y / h) * rows as f64)
+                .floor()
+                .clamp(0.0, (rows - 1) as f64) as usize;
             for r in r0..=r1 {
                 let row_off = r * cols;
                 for c in c0..=c1 {
@@ -322,8 +328,10 @@ pub fn hit_test_tiles(
     }
 
     let ground_world = viewport.screen_to_world(cursor_x, cursor_y);
-    let cam_3d = (viewport.projection == ProjectionMode::Perspective3D).then(|| viewport.camera_3d());
-    let globe_cam = (viewport.projection == ProjectionMode::Globe3D).then(|| viewport.globe_camera());
+    let cam_3d =
+        (viewport.projection == ProjectionMode::Perspective3D).then(|| viewport.camera_3d());
+    let globe_cam =
+        (viewport.projection == ProjectionMode::Globe3D).then(|| viewport.globe_camera());
 
     let project_pt = |coord: TileCoord, extent: u32, pt: TilePoint| -> Option<(f64, f64)> {
         let (wx, wy) = coord.tile_point_to_world(extent, pt);
@@ -345,12 +353,8 @@ pub fn hit_test_tiles(
 
     for (coord, tile) in tiles {
         let n_f = f64::from(1u32 << coord.z);
-        let tile_cursor = ground_world.map(|(wx, wy)| {
-            (
-                wx * n_f - f64::from(coord.x),
-                wy * n_f - f64::from(coord.y),
-            )
-        });
+        let tile_cursor = ground_world
+            .map(|(wx, wy)| (wx * n_f - f64::from(coord.x), wy * n_f - f64::from(coord.y)));
 
         for layer in tile.layers.iter().rev() {
             let ext_f = f64::from(layer.extent.max(1));
@@ -375,9 +379,7 @@ pub fn hit_test_tiles(
                                 continue;
                             };
                             let d2 = (cursor_x - sx).powi(2) + (cursor_y - sy).powi(2);
-                            if d2 <= pt_max_d2
-                                && best_point.as_ref().is_none_or(|(d, _)| d2 < *d)
-                            {
+                            if d2 <= pt_max_d2 && best_point.as_ref().is_none_or(|(d, _)| d2 < *d) {
                                 best_point = Some((d2, make_hit()));
                             }
                         }
@@ -403,7 +405,8 @@ pub fn hit_test_tiles(
                                 ) else {
                                     continue;
                                 };
-                                let d2 = point_to_segment_dist_sq(cursor_x, cursor_y, ax, ay, bx, by);
+                                let d2 =
+                                    point_to_segment_dist_sq(cursor_x, cursor_y, ax, ay, bx, by);
                                 if d2 <= line_max_d2 && best_d2.is_none_or(|d| d2 < d) {
                                     best_d2 = Some(d2);
                                 }
@@ -570,9 +573,10 @@ pub fn hit_test_resolved_tiles(
     } else {
         viewport.screen_to_world(cursor_x, cursor_y)
     };
-    let cam_3d =
-        (!flat_2d && viewport.projection == ProjectionMode::Perspective3D).then(|| viewport.camera_3d());
-    let globe_cam = (viewport.projection == ProjectionMode::Globe3D).then(|| viewport.globe_camera());
+    let cam_3d = (!flat_2d && viewport.projection == ProjectionMode::Perspective3D)
+        .then(|| viewport.camera_3d());
+    let globe_cam =
+        (viewport.projection == ProjectionMode::Globe3D).then(|| viewport.globe_camera());
 
     let project_world_pt = |wx: f64, wy: f64| -> Option<(f64, f64)> {
         if flat_2d {
@@ -642,9 +646,7 @@ pub fn hit_test_resolved_tiles(
                                 continue;
                             };
                             let d2 = (cursor_x - sx).powi(2) + (cursor_y - sy).powi(2);
-                            if d2 <= pt_max_d2
-                                && best_point.as_ref().is_none_or(|(d, _)| d2 < *d)
-                            {
+                            if d2 <= pt_max_d2 && best_point.as_ref().is_none_or(|(d, _)| d2 < *d) {
                                 best_point = Some((d2, make_hit()));
                             }
                         }
@@ -664,7 +666,8 @@ pub fn hit_test_resolved_tiles(
                                 ) else {
                                     continue;
                                 };
-                                let d2 = point_to_segment_dist_sq(cursor_x, cursor_y, ax, ay, bx, by);
+                                let d2 =
+                                    point_to_segment_dist_sq(cursor_x, cursor_y, ax, ay, bx, by);
                                 if d2 <= line_max_d2 && best_d2.is_none_or(|d| d2 < d) {
                                     best_d2 = Some(d2);
                                 }
@@ -688,7 +691,10 @@ pub fn hit_test_resolved_tiles(
                                 continue;
                             }
                         }
-                        if parts.iter().any(|p| world_point_in_polygon_part(gwx, gwy, p)) {
+                        if parts
+                            .iter()
+                            .any(|p| world_point_in_polygon_part(gwx, gwy, p))
+                        {
                             best_poly = Some(make_hit());
                         }
                     }

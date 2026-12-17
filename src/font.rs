@@ -1,4 +1,4 @@
-//! Safe macOS CJK system font loader and dynamic glyph-atlas `FontProvider` for `mirui 0.61.2`.
+//! Safe macOS CJK system font loader and dynamic glyph-atlas `FontProvider` for `mirui 0.62.0`.
 //!
 //! Uses `fontdue` to rasterize TTF/TTC glyphs into an 8-bit alpha coverage atlas compatible with
 //! both `mirui`'s `wgpu` GPU renderer and headless `FramebufSurface`. Falls back gracefully to
@@ -7,7 +7,7 @@
 use std::borrow::Cow;
 use std::collections::HashMap;
 use std::fs;
-use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -225,8 +225,12 @@ impl CjkFontAtlas {
 
     fn from_fontdue(font: fontdue::Font, family: &str) -> Self {
         let lm = font.horizontal_line_metrics(f32::from(DESIGN_PPEM));
-        let ascender_px = lm.map(|m| m.ascent).unwrap_or(f32::from(DESIGN_PPEM) * 0.82);
-        let descender_px = lm.map(|m| m.descent).unwrap_or(-f32::from(DESIGN_PPEM) * 0.18);
+        let ascender_px = lm
+            .map(|m| m.ascent)
+            .unwrap_or(f32::from(DESIGN_PPEM) * 0.82);
+        let descender_px = lm
+            .map(|m| m.descent)
+            .unwrap_or(-f32::from(DESIGN_PPEM) * 0.18);
         let line_height_px = lm
             .map(|m| m.new_line_size.max(ascender_px - descender_px))
             .unwrap_or(f32::from(DESIGN_PPEM) * 1.15);
