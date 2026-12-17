@@ -5,6 +5,10 @@
 [![mirui 0.62.0](https://img.shields.io/badge/mirui-0.62.0-orange.svg)](https://crates.io/crates/mirui)
 [![Rust 2021](https://img.shields.io/badge/Rust-2021-black.svg)](https://www.rust-lang.org/)
 
+![amap-mvt Light and Dark 3D Lujiazui split showcase](docs/assets/hero-lujiazui-split.png)
+
+*3D Perspective rendering of Shanghai Lujiazui (`z15.5`, `pitch 60°`, `bearing 25°`) in **Light** and **Dark** cartographic themes — powered by `mirui` (`wgpu`) and OpenFreeMap Planet MVT tiles.*
+
 A hand-crafted **Mapbox Vector Tile (MVT v2.1)** decoder and full multi-layer **3D vector & raster map renderer** in Rust, powered by the published crates.io release of **`mirui 0.62.0`** (`wgpu` backend), **OpenFreeMap Planet** global basemap tiles (default, works out of the box with no API key), a **pluggable AMap HTTP basemap provider layer** (`mvt` / `png` / `staticmap`), accurate **Mars coordinate (`GCJ-02 ↔ WGS-84`)** alignment, multi-level disk + in-memory + scene display-list caching, and optional **AMap GeoHUB** 2D/3D vector overlays.
 
 ## Highlights
@@ -24,6 +28,12 @@ A hand-crafted **Mapbox Vector Tile (MVT v2.1)** decoder and full multi-layer **
 - **True 3D Projection Modes**:
   - **`ProjectionMode::Perspective3D`** (default) — 4×4 MVP perspective camera (`zoom 1.0..=18.5`, `pitch 0°..=65°`, `bearing -180°..=180°`, `fov_y = 45°`), exact clip-space Sutherland-Hodgman near-plane clipping, ray–ground-plane `screen_to_world` intersection, geographically accurate meter-to-Mercator 3D extrusion, back-face culled directionally lit walls, sky gradient, horizon fog, and front-to-back 3D picking.
   - **`ProjectionMode::Globe3D`** — 3D Earth sphere projection with outer atmosphere halo, limb-darkened shaded ocean sphere, batched lat/lon graticule, front-hemisphere horizon culling, and curved low-zoom vector/raster tiles with place labels.
+
+## Showcase
+
+![amap-mvt 3D Globe spherical projection showcase](docs/assets/showcase-globe-3d.png)
+
+*`ProjectionMode::Globe3D` spherical Earth projection (`z3.2`) with atmospheric limb halo, curved vector coastlines, political borders, and multi-script CJK place labels.*
 
 ## Architecture
 
