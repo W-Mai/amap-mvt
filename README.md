@@ -1,5 +1,10 @@
 # amap-mvt
 
+[![CI](https://github.com/W-Mai/amap-mvt/actions/workflows/ci.yml/badge.svg)](https://github.com/W-Mai/amap-mvt/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![mirui 0.62.0](https://img.shields.io/badge/mirui-0.62.0-orange.svg)](https://crates.io/crates/mirui)
+[![Rust 2021](https://img.shields.io/badge/Rust-2021-black.svg)](https://www.rust-lang.org/)
+
 A hand-crafted **Mapbox Vector Tile (MVT v2.1)** decoder and full multi-layer **3D vector & raster map renderer** in Rust, powered by the published crates.io release of **`mirui 0.62.0`** (`wgpu` backend), **OpenFreeMap Planet** global basemap tiles (default, works out of the box with no API key), a **pluggable AMap HTTP basemap provider layer** (`mvt` / `png` / `staticmap`), accurate **Mars coordinate (`GCJ-02 ↔ WGS-84`)** alignment, multi-level disk + in-memory + scene display-list caching, and optional **AMap GeoHUB** 2D/3D vector overlays.
 
 ## Highlights
@@ -77,6 +82,15 @@ At startup `amap-mvt` automatically reads `.env` without overriding any already-
 
 ### Pluggable Basemap Modes (`.env`)
 
+`amap-mvt` uses a clean pluggable provider architecture (`src/provider.rs`) so you can run keyless out of the box or switch to authorized AMap services via `.env` / environment variables:
+
+| Mode (`AMAP_BASEMAP_MODE`) | Default CRS | API Key Required | Data Source & Rendering |
+| --- | --- | --- | --- |
+| `openfreemap` *(default)* | `WGS-84` | No | Global **OpenFreeMap Planet** MVT vector basemap + 3D buildings (`GCJ-02 → WGS-84` overlay alignment). |
+| `mvt` | `GCJ-02` | Yes (`AMAP_KEY`) | Custom authorized AMap MVT `.pbf` vector tile URL template (`AMAP_BASEMAP_URL`). |
+| `png` | `GCJ-02` | Yes (`AMAP_KEY`) | Custom authorized AMap PNG raster tile URL template (`AMAP_BASEMAP_URL`), warped onto the 3D ground plane. |
+| `staticmap` | `GCJ-02` | Yes (`AMAP_KEY`) | Official AMap Web Service v3 StaticMap PNG ground plane with debounced camera fetches. |
+
 #### 1. Default OpenFreeMap Planet (no key required)
 ```env
 AMAP_BASEMAP_MODE=openfreemap
@@ -149,6 +163,10 @@ cargo run --release
 # Run all unit tests, OpenFreeMap/3D/Globe/PNG/cache tests (live AMap GeoHUB tests auto-skip when keyless)
 cargo test
 
+# Run deterministic offline checks matching GitHub Actions CI (no network required)
+cargo test --lib
+cargo test --test amap_and_render -- --skip live_ --skip real_amap_ --skip headless_globe_3d_
+
 # Run repeatable Wangjing3D benchmark (set PROFILE_WGPU=1 to include live Metal WGPU frame timing)
 cargo run --release --example profile_wangjing
 
@@ -164,3 +182,12 @@ mircc fmt --check src/
 cargo build
 cargo build --release
 ```
+
+## Map Data & Attribution
+
+- Default global vector basemap tiles are served by **[OpenFreeMap](https://openfreemap.org/)** using the **[OpenMapTiles](https://openmaptiles.org/)** schema and map data **© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)** (ODbL).
+- Optional AMap GeoHUB vector overlays and AMap StaticMap / enterprise basemap modes require your own authorized key from the [AMap Open Platform](https://lbs.amap.com/) and are subject to AMap's terms of service.
+
+## License
+
+Licensed under the [MIT License](LICENSE) — Copyright (c) 2026 Benign X.

@@ -2,7 +2,12 @@
 name = "amap-mvt"
 version = "0.1.0"
 edition = "2021"
-description = "Hand-crafted Mapbox Vector Tile (MVT v2.1) renderer powered by mirui and AMap GeoHUB"
+authors = ["Benign X <1341398182@qq.com>"]
+license = "MIT"
+description = "Hand-crafted Mapbox Vector Tile (MVT v2.1) decoder and 3D vector map renderer built with mirui (wgpu)"
+repository = "https://github.com/W-Mai/amap-mvt"
+keywords = ["mvt", "map", "vector-tiles", "mirui", "wgpu"]
+categories = ["graphics", "gui", "rendering"]
 
 [dependencies]
 mirui = { version = "0.62.0", features = ["wgpu"] }
