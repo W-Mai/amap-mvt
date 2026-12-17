@@ -1,0 +1,20 @@
+[package]
+name = "amap-mvt"
+version = "0.1.0"
+edition = "2021"
+description = "Hand-crafted Mapbox Vector Tile (MVT v2.1) renderer powered by mirui and AMap GeoHUB"
+
+[dependencies]
+mirui = { version = "0.61.2", features = ["wgpu"] }
+mirx = "0.61.2"
+textflow = { package = "textflow-rs", version = "0.3.4" }
+fontdue = "0.9"
+ureq = "3"
+flate2 = "1"
+png = "0.18"
+
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 3
